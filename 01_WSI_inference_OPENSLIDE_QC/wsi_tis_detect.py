@@ -54,8 +54,19 @@ try:
 except:
     print('The folders are already there ..')
 
-# Get slide names
-slide_names = sorted([f for f in os.listdir(SLIDE_DIR) if os.path.isfile(os.path.join(SLIDE_DIR, f))])
+# Get slide names.
+# A slide is either a conventional single-file WSI (.svs/.tiff/...) or a directory
+# holding a DICOM series (one or more .dcm files), as produced e.g. by the NCI
+# Imaging Data Commons. OpenSlide 4.0+ opens such a series from any one .dcm file.
+def _iter_slides(slide_dir):
+    for name in sorted(os.listdir(slide_dir)):
+        path = os.path.join(slide_dir, name)
+        if os.path.isfile(path) or (
+                os.path.isdir(path) and
+                any(f.lower().endswith('.dcm') for f in os.listdir(path))):
+            yield name
+
+slide_names = list(_iter_slides(SLIDE_DIR))
 
 preprocessing_fn = smp.encoders.get_preprocessing_fn(ENCODER_MODEL_TD, ENCODER_MODEL_TD_WEIGHTS)
 
@@ -76,6 +87,11 @@ for slide_name in slide_names:
     print("Working with: ", slide_name)
     try:
         path_slide = os.path.join(SLIDE_DIR, slide_name)
+        # For a DICOM series directory, hand OpenSlide one of the .dcm files; it
+        # reconstructs the full pyramid from the remaining files in that directory.
+        if os.path.isdir(path_slide):
+            dcm_files = sorted(f for f in os.listdir(path_slide) if f.lower().endswith('.dcm'))
+            path_slide = os.path.join(path_slide, dcm_files[0])
         slide = OpenSlide(path_slide)
 
         w_l0, h_l0 = slide.level_dimensions[0]
