@@ -84,7 +84,11 @@ REPORT_OUTPUT_DIR = OUTPUT_DIR # where to save the text report
 # =============================================================================
 # LOAD MODELS
 # =============================================================================
-model_prim = torch.load(MODEL_QC_DIR + MODEL_QC_NAME, map_location=DEVICE)
+# The published weights are a pickled nn.Module, not a plain state_dict. Since
+# PyTorch 2.6 torch.load defaults to weights_only=True, which refuses to unpickle
+# the segmentation_models_pytorch classes inside and raises before the per-slide
+# loop. Opt back into full unpickling (the Zenodo weights are trusted).
+model_prim = torch.load(MODEL_QC_DIR + MODEL_QC_NAME, map_location=DEVICE, weights_only=False)
 
 # ====================================================================
 # PREPARE REPORT FILE, OUTPUT FOLDERS
