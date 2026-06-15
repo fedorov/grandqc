@@ -172,6 +172,15 @@ for slide_name in slide_names:
                 end_image = np.concatenate((end_image, temp_image), axis=0)
                 end_image_class_map = np.concatenate((end_image_class_map, temp_image_class_map), axis=0)
 
+        # When the MPP-10 thumbnail is smaller than one patch (M_P_S_MODEL_TD) in
+        # either axis, wi_n/he_n are 0 and the reconstruction loop never trims the
+        # final mask, leaving it padded to the full patch size. The model crop in
+        # that case places the real content in the bottom-right of the patch, so
+        # crop the masks back to the thumbnail size from the bottom-right. For
+        # larger thumbnails end_image is already height x width, making this a
+        # no-op. Without it, cv2.addWeighted below fails with a size mismatch.
+        end_image = end_image[-height:, -width:]
+        end_image_class_map = end_image_class_map[-height:, -width:, :]
         Image.fromarray(end_image).save(os.path.join(tis_det_dir_mask, slide_name + '_MASK.png'))
         Image.fromarray(end_image_class_map).save(os.path.join(tis_det_dir_mask_col, slide_name + '_MASK_COL.png'))
         overlay = cv2.addWeighted(np.array(image), OVER_IMAGE, end_image_class_map, OVER_MASK, 0)
