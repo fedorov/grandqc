@@ -15,6 +15,7 @@ from wsi_maps import make_overlay
 import numpy as np
 import timeit
 import cv2
+import sys
 Image.MAX_IMAGE_PIXELS = 1000000000
 
 
@@ -135,13 +136,16 @@ def _iter_slides(slide_dir):
 slide_names = list(_iter_slides(SLIDE_DIR))
 # Start analysis loop
 
-for slide_name in slide_names[start:end]:
+slides_to_run = slide_names[start:end]
+failures = []
+print(f"Found {len(slides_to_run)} slide(s) to process.")
+for idx, slide_name in enumerate(slides_to_run, 1):
     try:
         # Register start time
         start = timeit.default_timer()
 
         print("")
-        print("Processing:", slide_name)
+        print(f"[{idx}/{len(slides_to_run)}] Processing:", slide_name)
 
         # Open slide
         path_slide = os.path.join(SLIDE_DIR, slide_name)
@@ -214,3 +218,12 @@ for slide_name in slide_names[start:end]:
         results.close()
     except Exception as e:
         print(f"There was some problem with the slide. The error is: {e}")
+        failures.append((slide_name, str(e)))
+
+# Surface per-slide failures with a non-zero exit so callers see them
+if failures:
+    print(f"\n{len(failures)} of {len(slides_to_run)} slide(s) FAILED:")
+    for name, err in failures:
+        print(f"  - {name}: {err}")
+    sys.exit(1)
+print(f"\nAll {len(slides_to_run)} slide(s) processed successfully.")

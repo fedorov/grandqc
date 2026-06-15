@@ -1,6 +1,8 @@
 from openslide import OpenSlide
 import cv2
 import os
+import sys
+import traceback
 import numpy as np
 import torch
 import argparse
@@ -87,6 +89,8 @@ model.to(DEVICE)
 model.eval()
 
 # Start analysis loop
+failures = []
+print(f"Found {len(slide_names)} slide(s) for tissue detection.")
 for slide_name in slide_names:
     print("")
     print("Working with: ", slide_name)
@@ -186,8 +190,18 @@ for slide_name in slide_names:
         overlay = cv2.addWeighted(np.array(image), OVER_IMAGE, end_image_class_map, OVER_MASK, 0)
         overlay = Image.fromarray(overlay)
         overlay.save(os.path.join(tis_det_dir_over, slide_name + '_OVERLAY.jpg'))
-    except:
-        print("Exception with", slide_name)
+    except Exception as e:
+        traceback.print_exc()
+        print("Exception with", slide_name, "->", e)
+        failures.append((slide_name, str(e)))
+
+# Surface per-slide failures with a non-zero exit so callers see them
+if failures:
+    print(f"\n{len(failures)} of {len(slide_names)} slide(s) FAILED tissue detection:")
+    for name, err in failures:
+        print(f"  - {name}: {err}")
+    sys.exit(1)
+print(f"\nTissue detection completed for {len(slide_names)} slide(s).")
 
 
 
