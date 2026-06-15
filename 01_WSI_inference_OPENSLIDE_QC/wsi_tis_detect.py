@@ -10,10 +10,15 @@ from wsi_tis_detect_helper_fx import get_preprocessing, make_class_map
 
 
 # DEVICE
-DEVICE = 'cuda'
+# Auto-select the available accelerator instead of assuming CUDA, so the script
+# also runs on Apple Silicon (MPS) and on CPU-only machines.
+DEVICE = ('cuda' if torch.cuda.is_available()
+          else 'mps' if torch.backends.mps.is_available()
+          else 'cpu')
 '''
 'cuda' - NVIDIA GPU card
 'mps'    - APPLE Silicon
+'cpu'    - no accelerator
 '''
 
 # MODEL TISSUE DETECTION:
