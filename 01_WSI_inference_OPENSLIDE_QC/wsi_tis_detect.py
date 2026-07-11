@@ -1,4 +1,7 @@
-from openslide import OpenSlide
+# DICOM series are read through wsidicom (correct YBR_ICT color); non-DICOM
+# formats transparently fall back to OpenSlide inside open_slide(). See
+# wsidicom_slide.py for why (OpenSlide 4.0.1 mis-decodes YBR_ICT JPEG 2000).
+from wsidicom_slide import open_slide
 import cv2
 import os
 import sys
@@ -64,7 +67,7 @@ except:
 # Get slide names.
 # A slide is either a conventional single-file WSI (.svs/.tiff/...) or a directory
 # holding a DICOM series (one or more .dcm files), as produced e.g. by the NCI
-# Imaging Data Commons. OpenSlide 4.0+ opens such a series from any one .dcm file.
+# Imaging Data Commons. The reader opens such a series from any one .dcm file.
 def _iter_slides(slide_dir):
     for name in sorted(os.listdir(slide_dir)):
         path = os.path.join(slide_dir, name)
@@ -96,12 +99,12 @@ for slide_name in slide_names:
     print("Working with: ", slide_name)
     try:
         path_slide = os.path.join(SLIDE_DIR, slide_name)
-        # For a DICOM series directory, hand OpenSlide one of the .dcm files; it
+        # For a DICOM series directory, hand the reader one of the .dcm files; it
         # reconstructs the full pyramid from the remaining files in that directory.
         if os.path.isdir(path_slide):
             dcm_files = sorted(f for f in os.listdir(path_slide) if f.lower().endswith('.dcm'))
             path_slide = os.path.join(path_slide, dcm_files[0])
-        slide = OpenSlide(path_slide)
+        slide = open_slide(path_slide)
 
         w_l0, h_l0 = slide.level_dimensions[0]
         mpp = round(float(slide.properties["openslide.mpp-x"]), 4)

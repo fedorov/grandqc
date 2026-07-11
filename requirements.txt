@@ -11,3 +11,4 @@ tqdm==4.65.0
 zarr==2.16.1
 rasterio==1.4.3
 imagecodecs==2024.12.30
+wsidicom==0.33.1

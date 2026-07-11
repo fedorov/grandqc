@@ -6,7 +6,10 @@ Comments to version:
 from wsi_colors import colors_QC7 as colors
 import torch
 import argparse
-from openslide import open_slide
+# DICOM series are read through wsidicom (correct YBR_ICT color); non-DICOM
+# formats transparently fall back to OpenSlide inside open_slide(). See
+# wsidicom_slide.py for why (OpenSlide 4.0.1 mis-decodes YBR_ICT JPEG 2000).
+from wsidicom_slide import open_slide
 from PIL import Image
 import os
 from wsi_slide_info import slide_info
@@ -149,7 +152,7 @@ for idx, slide_name in enumerate(slides_to_run, 1):
 
         # Open slide
         path_slide = os.path.join(SLIDE_DIR, slide_name)
-        # For a DICOM series directory, hand OpenSlide one of the .dcm files; it
+        # For a DICOM series directory, hand the reader one of the .dcm files; it
         # reconstructs the full pyramid from the remaining files in that directory.
         if os.path.isdir(path_slide):
             dcm_files = sorted(f for f in os.listdir(path_slide) if f.lower().endswith('.dcm'))
